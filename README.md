@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/cover.png" width="100%" alt="envshape research project cover" />
+</p>
+
 # envshape
 
 **Catch configuration mistakes before your application starts.**
