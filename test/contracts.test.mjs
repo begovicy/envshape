@@ -33,3 +33,13 @@ test('condition and dependency errors never expose values',()=>{
   assert.ok(!result.includes('private-'));
 });
 test('malformed environment',()=>assert.throws(()=>validate({A:{}},null),TypeError));
+
+
+test('optional strict URL policy rejects embedded credentials without exposing values',()=>{
+ const s={ENDPOINT:{type:'url',forbidCredentials:true}};
+ assert.deepEqual(validate(s,{ENDPOINT:'https://user:secret@example.com/'}).errors,[{key:'ENDPOINT',code:'url_credentials'}]);
+ assert.equal(validate(s,{ENDPOINT:'https://example.com/path'}).ok,true);
+ assert.equal(validate({ENDPOINT:{type:'url'}},{ENDPOINT:'https://user:secret@example.com/'}).ok,true);
+ assert.throws(()=>validate({ENDPOINT:{type:'string',forbidCredentials:true}},{}));
+ assert.throws(()=>validate({ENDPOINT:{type:'url',forbidCredentials:'yes'}},{}));
+});

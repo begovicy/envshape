@@ -1,5 +1,5 @@
 const TYPES = new Set(['string','integer','boolean','url']);
-const RULES = new Set(['type','required','minLength','maxLength','enum','min','max','requires','requiredWhen']);
+const RULES = new Set(['type','required','minLength','maxLength','enum','min','max','requires','requiredWhen','forbidCredentials']);
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isKey = x => typeof x === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(x);
 const present = v => v !== undefined && v !== null && v !== '';
@@ -11,6 +11,7 @@ function checkSchema(schema) {
     if (Object.keys(spec).some(k=>!RULES.has(k))) throw new TypeError('Unknown schema rule');
     const type = spec.type ?? 'string';
     if (!TYPES.has(type)) throw new TypeError('Unknown schema type');
+    if (spec.forbidCredentials !== undefined && (type !== 'url' || typeof spec.forbidCredentials !== 'boolean')) throw new TypeError('forbidCredentials requires URL type and boolean');
     if (spec.required !== undefined && typeof spec.required !== 'boolean') throw new TypeError('required must be boolean');
     for (const bound of ['minLength','maxLength']) {
       if (spec[bound] !== undefined && (!Number.isSafeInteger(spec[bound]) || spec[bound] < 0)) throw new TypeError('Invalid length bound');
@@ -45,13 +46,14 @@ export function validate(schema, env) {
       if (required) add('missing');
       continue;
     }
-    let valid = typeof value === 'string';
+    let valid = typeof value === 'string', credentials = false;
     if (valid && type === 'integer') valid = /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value));
     if (valid && type === 'boolean') valid = /^(true|false)$/i.test(value);
     if (valid && type === 'url') {
-      try { const u = new URL(value); valid = Boolean(u.hostname) && ['http:','https:'].includes(u.protocol); } catch { valid=false; }
+      try { const u = new URL(value); valid = Boolean(u.hostname) && ['http:','https:'].includes(u.protocol); credentials = Boolean(u.username || u.password); } catch { valid=false; }
     }
     if (!valid) add('invalid_type');
+    else if (spec.forbidCredentials && credentials) add('url_credentials');
     else if (spec.minLength !== undefined && value.length < spec.minLength) add('too_short');
     else if (spec.maxLength !== undefined && value.length > spec.maxLength) add('too_long');
     else if (spec.enum && !spec.enum.includes(value)) add('not_allowed');

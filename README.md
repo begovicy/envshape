@@ -49,3 +49,7 @@ The source code, tests and MIT license are publicly available in this repository
 ## Example output
 
 [Captured CLI output](assets/cli-output.txt) from the documented example. [Reproduction script](https://github.com/begovicy/begovicy/blob/main/tools/capture_cli.py).
+
+### Additional analysis
+
+For HTTP(S) URL rules, set forbidCredentials: true to reject embedded username/password fields. The error code is url_credentials, without including the value. Default behavior is unchanged. This is not a URL allowlist or SSRF defense.
