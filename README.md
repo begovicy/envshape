@@ -33,3 +33,7 @@ npm test
 MIT licensed. Issues and pull requests welcome.
 
 CI template: copy `ci/github-actions.yml` to `.github/workflows/ci.yml` to enable GitHub Actions.
+
+## Source and security
+
+The source code, tests and MIT license are publicly available in this repository. No separate executable installer is required for the documented source-based workflow. Review [SECURITY.md](SECURITY.md) for the program's access and security limitations. Run the test suite locally before use; independent security review has not been established.
