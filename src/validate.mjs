@@ -1,22 +1,63 @@
-export function validate(schema, env) {
-  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new TypeError('Schema must be an object');
-  const errors = [];
-  for (const [key, spec] of Object.entries(schema)) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || !spec || typeof spec !== 'object' || Array.isArray(spec)) throw new TypeError('Invalid schema entry');
+const TYPES = new Set(['string','integer','boolean','url']);
+const RULES = new Set(['type','required','minLength','maxLength','enum','min','max','requires','requiredWhen']);
+const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const isKey = x => typeof x === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(x);
+const present = v => v !== undefined && v !== null && v !== '';
+function checkSchema(schema) {
+  if (!isObject(schema)) throw new TypeError('Schema must be an object');
+  const keys = Object.keys(schema);
+  for (const [key,spec] of Object.entries(schema)) {
+    if (!isKey(key) || !isObject(spec)) throw new TypeError('Invalid schema entry');
+    if (Object.keys(spec).some(k=>!RULES.has(k))) throw new TypeError('Unknown schema rule');
     const type = spec.type ?? 'string';
-    if (!['string','integer','boolean','url'].includes(type)) throw new TypeError('Unknown schema type');
+    if (!TYPES.has(type)) throw new TypeError('Unknown schema type');
     if (spec.required !== undefined && typeof spec.required !== 'boolean') throw new TypeError('required must be boolean');
-    if (spec.minLength !== undefined && (!Number.isInteger(spec.minLength) || spec.minLength < 0)) throw new TypeError('Invalid minLength');
-    if (spec.enum !== undefined && (!Array.isArray(spec.enum) || !spec.enum.every(x=>typeof x==='string'))) throw new TypeError('enum must be strings');
-    const value = Object.hasOwn(env,key) ? env[key] : undefined;
-    if (value == null || value === '') { if (spec.required !== false) errors.push({key,code:'missing'}); continue; }
-    let valid = typeof value === 'string';
-    if (type === 'integer') valid &&= /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value));
-    if (type === 'boolean') valid &&= /^(true|false)$/i.test(value);
-    if (type === 'url') { try { const u=new URL(value); valid &&= Boolean(u.hostname) && ['http:','https:'].includes(u.protocol); } catch { valid=false; } }
-    if (!valid) errors.push({key,code:'invalid_type'});
-    else if (spec.minLength !== undefined && value.length < spec.minLength) errors.push({key,code:'too_short'});
-    else if (spec.enum && !spec.enum.includes(value)) errors.push({key,code:'not_allowed'});
+    for (const bound of ['minLength','maxLength']) {
+      if (spec[bound] !== undefined && (!Number.isSafeInteger(spec[bound]) || spec[bound] < 0)) throw new TypeError('Invalid length bound');
+    }
+    if (spec.minLength !== undefined && spec.maxLength !== undefined && spec.minLength > spec.maxLength) throw new TypeError('Inverted length bounds');
+    if (spec.enum !== undefined && (!Array.isArray(spec.enum) || !spec.enum.length || !spec.enum.every(x=>typeof x==='string') || new Set(spec.enum).size !== spec.enum.length)) throw new TypeError('Invalid enum');
+    for (const bound of ['min','max']) {
+      if (spec[bound] !== undefined && (type !== 'integer' || !Number.isSafeInteger(spec[bound]))) throw new TypeError('Numeric bounds require integer type');
+    }
+    if (spec.min !== undefined && spec.max !== undefined && spec.min > spec.max) throw new TypeError('Inverted numeric bounds');
+    const reference = k => isKey(k) && k !== key && Object.hasOwn(schema,k);
+    if (spec.requires !== undefined && (!Array.isArray(spec.requires) || !spec.requires.length || !spec.requires.every(reference) || new Set(spec.requires).size !== spec.requires.length)) throw new TypeError('Invalid dependency');
+    if (spec.requiredWhen !== undefined) {
+      const c = spec.requiredWhen;
+      if (!isObject(c) || Object.keys(c).length !== 2 || !reference(c.key) || typeof c.equals !== 'string' || !c.equals) throw new TypeError('Invalid requiredWhen');
+    }
   }
-  return {ok:errors.length===0,checked:Object.keys(schema).length,errors};
+  return keys;
+}
+
+export function validate(schema, env) {
+  const keys = checkSchema(schema);
+  if (!isObject(env)) throw new TypeError('Environment must be an object');
+  const errors = [];
+  const get = k => Object.hasOwn(env,k) ? env[k] : undefined;
+  for (const key of keys) {
+    const spec = schema[key], type = spec.type ?? 'string', value = get(key);
+    const condition = spec.requiredWhen;
+    const required = (spec.required ?? !condition) || (condition && get(condition.key) === condition.equals);
+    const add = code => errors.push({key,code});
+    if (!present(value)) {
+      if (required) add('missing');
+      continue;
+    }
+    let valid = typeof value === 'string';
+    if (valid && type === 'integer') valid = /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value));
+    if (valid && type === 'boolean') valid = /^(true|false)$/i.test(value);
+    if (valid && type === 'url') {
+      try { const u = new URL(value); valid = Boolean(u.hostname) && ['http:','https:'].includes(u.protocol); } catch { valid=false; }
+    }
+    if (!valid) add('invalid_type');
+    else if (spec.minLength !== undefined && value.length < spec.minLength) add('too_short');
+    else if (spec.maxLength !== undefined && value.length > spec.maxLength) add('too_long');
+    else if (spec.enum && !spec.enum.includes(value)) add('not_allowed');
+    else if (spec.min !== undefined && Number(value) < spec.min) add('below_min');
+    else if (spec.max !== undefined && Number(value) > spec.max) add('above_max');
+    if (spec.requires?.some(k=>!present(get(k)))) add('dependency_missing');
+  }
+  return {ok:errors.length===0,checked:keys.length,errors};
 }

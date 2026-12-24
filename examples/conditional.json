@@ -1,0 +1,30 @@
+{
+  "MODE": {
+    "enum": [
+      "local",
+      "remote"
+    ]
+  },
+  "PORT": {
+    "type": "integer",
+    "min": 1,
+    "max": 65535
+  },
+  "API_URL": {
+    "type": "url",
+    "requiredWhen": {
+      "key": "MODE",
+      "equals": "remote"
+    }
+  },
+  "TOKEN": {
+    "requiredWhen": {
+      "key": "MODE",
+      "equals": "remote"
+    },
+    "minLength": 20,
+    "requires": [
+      "API_URL"
+    ]
+  }
+}
