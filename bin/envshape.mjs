@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { validate } from '../src/validate.mjs';
+import { validate,inspectSchema } from '../src/validate.mjs';
 const args=process.argv.slice(2);
 if (args.includes('--help') || !args.length) {
-  console.log('Usage: envshape schema.json [--env .env] [--json]');
+  console.log('Usage: envshape schema.json [--env .env] [--json] | envshape schema.json --inspect');
   process.exit(args.length?0:2);
 }
 try {
   const schema=JSON.parse(readFileSync(args[0],'utf8'));
+  if(args.includes('--inspect')){
+    if(args.length!==2||args[1]!=='--inspect')throw Error('Invalid inspection arguments');
+    console.log(JSON.stringify(inspectSchema(schema),null,2));
+    process.exit(0);
+  }
   const env={...process.env};
   let json=false;
   for(let i=1;i<args.length;i++){

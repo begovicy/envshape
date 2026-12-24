@@ -63,3 +63,7 @@ The source code, tests and MIT license are publicly available in this repository
 ### Additional analysis
 
 For HTTP(S) URL rules, set forbidCredentials: true to reject embedded username/password fields. The error code is url_credentials, without including the value. Default behavior is unchanged. This is not a URL allowlist or SSRF defense.
+
+### Additional analysis
+
+Inspect schema structure without reading environment values: envshape schema.json --inspect. It reports keys, types, presence rules, constraint names, enum counts and declared dependencies, omitting enum/condition literals and actual environment values. Key names themselves are not secret-safe identifiers.

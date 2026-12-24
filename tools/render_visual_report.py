@@ -65,12 +65,13 @@ def run(args,codes=(0,)):
 
 
 def main():
-    code="""import {validate} from './src/validate.mjs';
-    const s={PORT:{type:'integer',min:1,max:65535},API_URL:{type:'url',forbidCredentials:true}};
-    console.log(JSON.stringify([validate(s,{PORT:'90000',API_URL:'https://demo:example@example.invalid'}),validate(s,{PORT:'8080',API_URL:'https://example.invalid'})]));"""
-    bad,good=run(['node','--input-type=module','-e',code])
+    code="""import {validate,inspectSchema} from './src/validate.mjs';
+    const s={PORT:{type:'integer',min:1,max:65535},API_URL:{type:'url',forbidCredentials:true,requires:['PORT']}};
+    console.log(JSON.stringify([validate(s,{PORT:'90000',API_URL:'https://demo:example@example.invalid'}),validate(s,{PORT:'8080',API_URL:'https://example.invalid'}),inspectSchema(s)]));"""
+    bad,good,inspection=run(['node','--input-type=module','-e',code])
     assert len(bad['errors'])==2 and good['ok']
     render('Environment contract','Validate configuration without exposing values',[
+      ('Schema inspection / no values',[('Declared keys',inspection['checked']),('Dependencies',len(inspection['dependencies'])),('PORT type',inspection['keys'][0]['type']),('API_URL type',inspection['keys'][1]['type'])]),
       ('Invalid synthetic configuration',[('Rules checked',bad['checked']),*( (e['key'],e['code']) for e in bad['errors'])]),
       ('Corrected configuration',[('Rules checked',good['checked']),('Validation','PASS'),('Issues',len(good['errors']))])],
       'Actual validation output / synthetic inputs / no environment values shown')

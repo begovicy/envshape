@@ -32,6 +32,20 @@ function checkSchema(schema) {
   return keys;
 }
 
+export function inspectSchema(schema) {
+  const names=checkSchema(schema),keys=[],dependencies=[];
+  for(const key of names){
+    const spec=schema[key],condition=spec.requiredWhen;
+    const presence=(spec.required??!condition)?'required':condition?'conditional':'optional';
+    const item={key,type:spec.type??'string',presence,enumCount:spec.enum?.length??0,
+      constraints:['minLength','maxLength','min','max','forbidCredentials'].filter(k=>spec[k]!==undefined)};
+    keys.push(item);
+    if(condition)dependencies.push({from:condition.key,to:key,kind:'conditional'});
+    for(const target of spec.requires??[])dependencies.push({from:key,to:target,kind:'requires'});
+  }
+  return {checked:keys.length,keys,dependencies};
+}
+
 export function validate(schema, env) {
   const keys = checkSchema(schema);
   if (!isObject(env)) throw new TypeError('Environment must be an object');
