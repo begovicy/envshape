@@ -1,0 +1,22 @@
+{
+  "name": "@begovicy/envshape",
+  "version": "0.1.0",
+  "description": "Validate environment configuration without exposing secret values.",
+  "type": "module",
+  "bin": {
+    "envshape": "bin/envshape.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ]
+}

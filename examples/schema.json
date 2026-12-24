@@ -1,0 +1,19 @@
+{
+  "PORT": {
+    "type": "integer"
+  },
+  "NODE_ENV": {
+    "enum": [
+      "development",
+      "test",
+      "production"
+    ]
+  },
+  "API_URL": {
+    "type": "url"
+  },
+  "BOT_TOKEN": {
+    "minLength": 20,
+    "required": false
+  }
+}
