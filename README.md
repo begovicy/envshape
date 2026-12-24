@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/cover.png" width="100%" alt="envshape research project cover" />
-</p>
-
 # envshape
 
 **Catch configuration mistakes before your application starts.**
@@ -42,8 +38,6 @@ CI template: copy `ci/github-actions.yml` to `.github/workflows/ci.yml` to enabl
 
 The source code, tests and MIT license are publicly available in this repository. No separate executable installer is required for the documented source-based workflow. Review [SECURITY.md](SECURITY.md) for the program's access and security limitations. Run the test suite locally before use; independent security review has not been established.
 
-## Actual command-line output
+## Example output
 
-![Captured output from a real execution of the CLI](assets/cli-preview.png)
-
-This image renders an excerpt of actual output, not a separate graphical interface. [Full captured output](assets/cli-output.txt) · [Reproduction script and example fixtures](https://github.com/begovicy/begovicy/blob/main/tools/capture_cli.py). The capture uses public or fabricated example inputs; temporary directory paths are redacted.
+[Captured CLI output](assets/cli-output.txt) from the documented example. [Reproduction script](https://github.com/begovicy/begovicy/blob/main/tools/capture_cli.py).
