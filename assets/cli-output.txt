@@ -1,0 +1,8 @@
+$ node bin/envshape.mjs schema.json --env example.env --json
+{
+  "ok": true,
+  "checked": 2,
+  "errors": []
+}
+
+Exit code: 0
